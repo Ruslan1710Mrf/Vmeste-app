@@ -19,6 +19,7 @@ Object.assign(native, {
   StyleSheet: { create: x => x, hairlineWidth: 1 },
   Platform: { OS: 'ios', select: x => x.ios ?? x.default },
   useColorScheme: () => systemScheme,
+  useWindowDimensions: () => ({ width: 390, height: 844 }),
   Modal: ({visible, children}) => visible ? React.createElement('Modal', null, children) : null,
 });
 Module._load = function (id, parent, isMain) {
@@ -29,6 +30,7 @@ Module._load = function (id, parent, isMain) {
     getItem: async key => storage.get(key) ?? null,
     setItem: async (key, value) => { storage.set(key,value); },
   };
+  if (id === 'expo-status-bar') return { StatusBar: 'StatusBar' };
   if (id.endsWith('/userProfileService')) return { fetchRecentUsers: async () => recentUsers };
   if (id.endsWith('/sharePost')) return { getPostShareUrl: id => `https://example.test/post/${id}` };
   if (id.endsWith('/ShareSheet')) return {__esModule:true,default:()=>null};
@@ -53,6 +55,7 @@ const PostMenu = require('../../components/PostOptionsMenu').default;
 const Avatar = require('../../components/Avatar').default;
 const Overview = require('../../screens/OverviewScreen').default;
 const Resources = require('../../screens/ResourcesScreen').default;
+const PostDetail = require('../../screens/PostDetailScreen').default;
 const wrap = element => React.createElement(ThemeProvider,null,React.createElement(I18nProvider,null,element));
 const text = node => typeof node === 'string' ? node : node.children.map(text).join('');
 const button = (root,label) => root.findAllByType('Pressable').find(n => text(n) === label);
@@ -143,6 +146,41 @@ test('feed composer: "Что нового?" and blue plus both open post creatio
  const prompt=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Что нового?');
  await act(async()=>{plus.props.onPress();prompt.props.onPress();});
  assert.equal(opened,2);
+});
+
+test('post photo keeps its proportions, is never cropped, and opens full screen',async()=>{
+ let opened=0;
+ const post={id:'p',author:'Анна',authorId:'anna',city:'Остин',time:'1 ч',content:'Фото',category:'Работа',imageUri:'https://example.test/tall.jpg',likes:0,replies:[]};
+ const frame=root=>root.findAllByType('Pressable').find(n=>n.props.testID==='post-photo');
+ const ratio=root=>Object.assign({},...frame(root).props.style.flat().filter(Boolean)).aspectRatio;
+ const feed=await render(React.createElement(Home,{profile:{name:'Руслан'},posts:[post],userId:'self',onOpenPost:()=>opened++}));
+ const image=root=>frame(root).findByType('Image');
+ assert.equal(image(feed.root).props.resizeMode,'contain');
+ await act(async()=>image(feed.root).props.onLoad({nativeEvent:{source:{width:900,height:1800}}}));
+ assert.equal(ratio(feed.root),0.75);
+ const detail=await render(React.createElement(PostDetail,{post,profile:{name:'Руслан'},userId:'self',onBack:noop,onAddReply:async()=>true}));
+ assert.equal(image(detail.root).props.resizeMode,'contain');assert.equal(ratio(detail.root),0.5);
+ for(const tree of [feed,detail]){
+  assert.equal(tree.root.findAllByType('Modal').length,0);
+  await act(async()=>frame(tree.root).props.onPress());
+  assert.equal(tree.root.findAllByType('Modal').length,1);
+  await act(async()=>tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Закрыть фото').props.onPress());
+  assert.equal(tree.root.findAllByType('Modal').length,0);
+ }
+ assert.equal(opened,0);
+});
+
+test('comment is sent once and the draft clears only after saving',async()=>{
+ const sent=[];let result=false;
+ const post={id:'p',author:'Анна',authorId:'anna',city:'Остин',time:'1 ч',content:'Привет',category:'Работа',replies:[]};
+ const tree=await render(React.createElement(PostDetail,{post,profile:{name:'Руслан'},userId:'self',onBack:noop,onAddReply:async(id,r)=>{sent.push(r.text);return result;}}));
+ const input=()=>tree.root.findByType('TextInput');
+ const send=()=>tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Отправить');
+ assert.equal(send().props.disabled,true);
+ await act(async()=>input().props.onChangeText(' Привет! '));assert.equal(send().props.disabled,false);
+ await act(async()=>send().props.onPress());assert.equal(input().props.value,' Привет! ');
+ result=true;await act(async()=>send().props.onPress());assert.equal(input().props.value,'');
+ assert.deepEqual(sent,['Привет!','Привет!']);
 });
 
 test('system follows dark scheme; explicit preference persists after remount',async()=>{

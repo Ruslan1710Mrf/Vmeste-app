@@ -33,6 +33,7 @@ const paths = {
   transfer: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   report: 'M14 3H6v18h6M14 3l5 5v4M14 3v5h5M9 12h6M9 16h3M15 18l2 2 4-4',
   plus: 'M12 5v14M5 12h14',
+  close: 'M6 6l12 12M18 6 6 18',
   send: 'M21 3 3 10l7 3 3 7ZM21 3 10 13',
 };
 export default function Icon({ name, size = 22, color, filled = false }) {

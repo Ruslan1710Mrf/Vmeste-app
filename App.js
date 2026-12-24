@@ -1228,7 +1228,7 @@ function AppContent() {
 
   if (showSearch) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <StatusBar style={colors.statusBar} />
         <GlobalSearchScreen
           posts={visiblePosts}
@@ -1262,7 +1262,7 @@ function AppContent() {
 
   if (selectedGuide) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <StatusBar style={colors.statusBar} />
         <ImmigrationGuideScreen
           section={selectedGuide.section}
@@ -1275,7 +1275,7 @@ function AppContent() {
 
   if (selectedJob) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <StatusBar style={colors.statusBar} />
         <JobDetailScreen
           job={selectedJob}
@@ -1289,7 +1289,7 @@ function AppContent() {
 
   if (selectedEvent) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <StatusBar style={colors.statusBar} />
         <EventDetailScreen
           event={selectedEvent}
@@ -1303,7 +1303,7 @@ function AppContent() {
 
   if (selectedMember) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <StatusBar style={colors.statusBar} />
         <MemberDetailScreen
           member={selectedMember}
@@ -1326,7 +1326,7 @@ function AppContent() {
 
   if (selectedPost) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <StatusBar style={colors.statusBar} />
         <PostDetailScreen
           post={selectedPost}
@@ -1341,7 +1341,7 @@ function AppContent() {
 
   if (chatMember) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <StatusBar style={colors.statusBar} />
         <ChatScreen
           member={chatMember}

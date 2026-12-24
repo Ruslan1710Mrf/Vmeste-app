@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,7 @@ import { getPostShareUrl } from '../lib/sharePost';
 import ShareSheet from '../components/ShareSheet';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
+import PostPhoto from '../components/PostPhoto';
 import AppHeader from '../components/AppHeader';
 import { useTheme } from '../lib/ThemeContext';
 import { useI18n } from '../lib/i18n';
@@ -117,12 +117,12 @@ function FeedPost({
         </Pressable>
       </View>
 
-      <Pressable onPress={() => onPress(post.id)}>
-        <Text style={styles.postContent}>{post.content}</Text>
-        {post.imageUri ? (
-          <Image source={{ uri: post.imageUri }} style={styles.postImage} resizeMode="cover" />
-        ) : null}
-      </Pressable>
+      {post.content ? (
+        <Pressable onPress={() => onPress(post.id)}>
+          <Text style={styles.postContent}>{post.content}</Text>
+        </Pressable>
+      ) : null}
+      {post.imageUri ? <PostPhoto uri={post.imageUri} style={styles.postImage} minRatio={0.75} /> : null}
 
       <View style={styles.postActions}>
         <Pressable
@@ -448,8 +448,6 @@ function createHomeStyles(colors) {
   },
   postImage: {
     marginHorizontal: 16,
-    height: 220,
-    borderRadius: 12,
     marginBottom: 10,
   },
   postActions: {

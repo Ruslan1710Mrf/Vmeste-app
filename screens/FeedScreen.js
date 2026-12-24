@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -8,6 +7,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import Avatar from '../components/Avatar';
+import PostPhoto from '../components/PostPhoto';
 import { getMemberByAuthorName } from '../data/members';
 import { FEED_CATEGORIES } from '../lib/interestUtils';
 import { useI18n } from '../lib/i18n';
@@ -39,9 +40,7 @@ function PostCard({
           style={({ pressed }) => [styles.authorPressable, pressed && styles.cardPressed]}
           onPress={() => onOpenAuthor(post)}
         >
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{cleanName.charAt(0)}</Text>
-          </View>
+          <Avatar name={cleanName} uri={post.authorPhotoUri} size={40} style={styles.avatar} />
           <View style={styles.authorInfo}>
             <Text style={styles.author}>{displayName}</Text>
             <Text style={styles.meta}>📍 {post.city} · {post.time}</Text>
@@ -59,10 +58,8 @@ function PostCard({
         onPress={() => onPress(post.id)}
       >
         <Text style={styles.content} numberOfLines={4}>{post.content}</Text>
-        {post.imageUri ? (
-          <Image source={{ uri: post.imageUri }} style={styles.postImage} resizeMode="cover" />
-        ) : null}
       </Pressable>
+      {post.imageUri ? <PostPhoto uri={post.imageUri} style={styles.postImage} minRatio={0.75} /> : null}
       <View style={styles.actions}>
         <Pressable
           style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
@@ -272,16 +269,7 @@ function createStyles(colors) {
     cardPressed: { opacity: 0.95 },
     cardHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
     authorPressable: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', marginRight: 8 },
-    avatar: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: '#EFF6FF',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: 12,
-    },
-    avatarText: { fontSize: 16, fontWeight: '600', color: '#2563EB' },
+    avatar: { marginRight: 12 },
     authorInfo: { flex: 1 },
     author: { fontSize: 15, fontWeight: '600', color: colors.text },
     meta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
@@ -295,13 +283,7 @@ function createStyles(colors) {
     menuButton: { paddingHorizontal: 6, paddingVertical: 4, marginLeft: 6 },
     menuText: { fontSize: 16, color: colors.textMuted, letterSpacing: 1 },
     content: { fontSize: 15, lineHeight: 22, color: colors.textSecondary, marginBottom: 14 },
-    postImage: {
-      width: '100%',
-      height: 200,
-      borderRadius: 12,
-      marginBottom: 14,
-      backgroundColor: colors.surfaceMuted,
-    },
+    postImage: { marginBottom: 14 },
     actions: { flexDirection: 'row', gap: 20 },
     action: { paddingVertical: 4 },
     actionPressed: { opacity: 0.6 },

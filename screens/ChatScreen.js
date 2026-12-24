@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -133,7 +135,10 @@ export default function ChatScreen({
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <KeyboardAvoidingView
+      style={[styles.container, { paddingTop: insets.top }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <View style={styles.header}>
         <Pressable
           style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
@@ -208,7 +213,7 @@ export default function ChatScreen({
 
       {sendError ? <Text style={styles.sendError}>{sendError}</Text> : null}
 
-      <View style={[styles.inputRow, { paddingBottom: 12 + insets.bottom }]}>
+      <View style={[styles.inputRow, { paddingBottom: 12 }]}>
         <TextInput
           style={styles.input}
           placeholder={t('chat.messagePlaceholder')}
@@ -224,7 +229,7 @@ export default function ChatScreen({
           <Text style={styles.sendIcon}>↑</Text>
         </Pressable>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

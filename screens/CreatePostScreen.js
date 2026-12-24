@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { preparePhoto } from '../lib/preparePhoto';
 import { POST_CATEGORIES } from '../data/postCategories';
 import { useTheme } from '../lib/ThemeContext';
 import { useI18n } from '../lib/i18n';
@@ -44,13 +45,13 @@ export default function CreatePostScreen({ post, onBack, onPublish }) {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [4, 3],
       quality: 0.8,
     });
 
-    if (!result.canceled && result.assets[0]?.uri) {
-      setImageUri(result.assets[0].uri);
+    const asset = result.canceled ? null : result.assets[0];
+    if (asset?.uri) {
+      // Если уменьшить не удалось, публикуем исходный файл.
+      setImageUri(await preparePhoto(asset).catch(() => asset.uri));
       if (error) setError('');
     }
   };
@@ -121,7 +122,7 @@ export default function CreatePostScreen({ post, onBack, onPublish }) {
           <Text style={styles.label}>{t('createPost.photoLabel')}</Text>
           {imageUri ? (
             <View style={styles.imagePreviewWrap}>
-              <Image source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
+              <Image source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="contain" />
               <Pressable
                 style={({ pressed }) => [styles.removeImageButton, pressed && styles.pressed]}
                 onPress={removeImage}
