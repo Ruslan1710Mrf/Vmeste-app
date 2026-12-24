@@ -2,7 +2,7 @@ export const RESOURCE_CATEGORIES = [
   { id: 'banks', label: { ru: 'Банки', en: 'Banks' } },
   { id: 'transfers', label: { ru: 'Переводы', en: 'Transfers' } },
   { id: 'installments', label: { ru: 'Рассрочка', en: 'Installments' } },
-  { id: 'credit', label: { ru: 'Бюро', en: 'Bureau' } },
+  { id: 'credit', label: { ru: 'Кредитные бюро', en: 'Credit bureaus' } },
 ];
 
 function resourceIcon(domain) {

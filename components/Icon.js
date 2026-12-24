@@ -29,6 +29,11 @@ const paths = {
   back: 'm15 5-7 7 7 7',
   mail: 'M2 4h20v16H2ZM2 4l10 9L22 4',
   pin: 'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  bank: 'M3 9 12 3l9 6ZM3 21h18M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 18h18',
+  transfer: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
+  report: 'M14 3H6v18h6M14 3l5 5v4M14 3v5h5M9 12h6M9 16h3M15 18l2 2 4-4',
+  plus: 'M12 5v14M5 12h14',
+  send: 'M21 3 3 10l7 3 3 7ZM21 3 10 13',
 };
 export default function Icon({ name, size = 22, color, filled = false }) {
   const { colors } = useTheme();

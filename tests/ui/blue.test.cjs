@@ -52,6 +52,7 @@ const TabBar = require('../../components/TabBar').default;
 const PostMenu = require('../../components/PostOptionsMenu').default;
 const Avatar = require('../../components/Avatar').default;
 const Overview = require('../../screens/OverviewScreen').default;
+const Resources = require('../../screens/ResourcesScreen').default;
 const wrap = element => React.createElement(ThemeProvider,null,React.createElement(I18nProvider,null,element));
 const text = node => typeof node === 'string' ? node : node.children.map(text).join('');
 const button = (root,label) => root.findAllByType('Pressable').find(n => text(n) === label);
@@ -79,9 +80,9 @@ test('notification bell, message counter and post menu keep their actions',async
  const post={id:'p',author:'Анна',authorId:'anna',content:'Привет',likes:0,replies:[]};
  const tree=await render(React.createElement(Home,{profile:{name:'Руслан'},posts:[post],userId:'self',unreadCount:3,messagesCount:120,onOpenNotifications:()=>notifications++,onOpenMessages:()=>messages++,onOpenPostMenu:p=>menu=p}));
  const buttons=tree.root.findAllByType('Pressable');
- const bell=buttons.find(n=>n.props.accessibilityLabel==='Уведомления');
+ const bell=buttons.find(n=>n.props.accessibilityLabel==='Уведомления: 3');
  assert.equal(text(bell),'3');
- const chat=buttons.find(n=>n.props.accessibilityLabel==='Сообщения');assert.equal(text(chat),'99+');
+ const chat=buttons.find(n=>n.props.accessibilityLabel==='Сообщения: 120');assert.equal(text(chat),'99+');
  await act(async()=>{bell.props.onPress();chat.props.onPress();buttons.find(n=>n.props.accessibilityLabel==='Действия с публикацией').props.onPress();});
  assert.equal(notifications,1);assert.equal(messages,1);assert.equal(menu,post);
 });
@@ -117,8 +118,31 @@ test('avatar falls back to initials on missing/broken photo and retries a new UR
 
 test('overview keeps resources, integration and community reachable',async()=>{
  const routes=[];const tree=await render(React.createElement(Overview,{onNavigate:id=>routes.push(id)}));
- await act(async()=>tree.root.findAllByType('Pressable').forEach(n=>n.props.onPress()));
+ const cards=tree.root.findAllByType('Pressable').filter(n=>String(n.props.testID||'').startsWith('overview-'));
+ assert.deepEqual(cards.map(text),['БазаБанки, переводы, рассрочка','ИнтеграцияПолезные материалы и советы','НетворкингЛюди и события']);
+ await act(async()=>cards.forEach(n=>n.props.onPress()));
  assert.deepEqual(routes,['resources','immigration','networking']);
+});
+
+test('resources: four category buttons, selected one marked, content switches',async()=>{
+ const tree=await render(React.createElement(Resources,{onBack:noop}));
+ const tiles=()=>tree.root.findAllByType('Pressable').filter(n=>String(n.props.testID||'').startsWith('resources-tab-'));
+ assert.deepEqual(tiles().map(text),['Банки','Переводы','Рассрочка','Кредитные бюро']);
+ assert.deepEqual(tiles().map(n=>n.props.accessibilityState.selected),[true,false,false,false]);
+ assert.ok(text(tree.root).includes('Выберите категорию'));assert.ok(text(tree.root).includes('Capital One'));
+ await act(async()=>tiles()[3].props.onPress());
+ assert.deepEqual(tiles().map(n=>n.props.accessibilityState.selected),[false,false,false,true]);
+ assert.ok(!text(tree.root).includes('Capital One'));
+ assert.ok(tree.root.findAllByType('Pressable').some(n=>text(n)==='Перейти'));
+});
+
+test('feed composer: "Что нового?" and blue plus both open post creation',async()=>{
+ let opened=0;
+ const tree=await render(React.createElement(Home,{profile:{name:'Руслан'},posts:[],userId:'self',onOpenCreatePost:()=>opened++}));
+ const plus=tree.root.findAll(n=>n.props&&n.props.testID==='home-create-post'&&typeof n.props.onPress==='function')[0];
+ const prompt=tree.root.findAllByType('Pressable').find(n=>n.props.accessibilityLabel==='Что нового?');
+ await act(async()=>{plus.props.onPress();prompt.props.onPress();});
+ assert.equal(opened,2);
 });
 
 test('system follows dark scheme; explicit preference persists after remount',async()=>{
