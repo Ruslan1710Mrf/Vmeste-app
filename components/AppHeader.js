@@ -1,18 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../lib/ThemeContext';
 import { useI18n } from '../lib/i18n';
 import Icon from './Icon';
 
-// Логотип: синяя «V» + слово VMESTE.
+// Логотип: слово VMESTE.
 export function VmesteLogo() {
   const { colors } = useTheme();
   return (
     <View style={styles.logo} accessibilityRole="header" accessibilityLabel="VMESTE">
-      <Svg width={26} height={22} viewBox="0 0 26 22" accessible={false}>
-        <Path d="M0 0h7.2L13 13.4 18.8 0H26L16.2 22H9.8Z" fill={colors.accent} />
-      </Svg>
       <Text style={[styles.logoText, { color: colors.text }]} maxFontSizeMultiplier={1.3}>VMESTE</Text>
     </View>
   );
@@ -78,7 +74,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 6,
   },
-  logo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logo: { flexDirection: 'row', alignItems: 'center' },
   logoText: { fontSize: 22, fontWeight: '800', letterSpacing: 0.5 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
