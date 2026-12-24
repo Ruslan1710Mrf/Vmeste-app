@@ -14,66 +14,42 @@ import { getPostShareUrl } from '../lib/sharePost';
 import ShareSheet from '../components/ShareSheet';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
+import AppHeader from '../components/AppHeader';
 import { useTheme } from '../lib/ThemeContext';
 import { useI18n } from '../lib/i18n';
 import { fetchRecentUsers } from '../lib/userProfileService';
 
 
 
-function TopHeader({ styles, insets, onOpenSearch, onOpenMessages, onOpenNotifications, unreadCount, messagesCount }) {
-  const { t } = useI18n();
-  return (
-    <View style={[styles.topBar, { paddingTop: 8 + (insets?.top ?? 0) }]}>
-      <Text style={styles.screenTitle}>VMESTE</Text>
-      <View style={styles.topActions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('home.search')} style={styles.topAction} onPress={onOpenSearch}>
-          <Icon name="search" />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('home.messages')} style={styles.topAction} onPress={onOpenMessages}>
-          <Icon name="message" />
-          {messagesCount > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{messagesCount > 99 ? '99+' : messagesCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('home.notifications')} style={styles.topAction} onPress={onOpenNotifications}>
-          <Icon name="bell" />
-          {unreadCount > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
 function ComposerBar({ styles, profile, onOpenCreatePost, onOpenOwnProfile }) {
   const { t } = useI18n();
   return (
     <View style={styles.composer}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('tabBar.profile')}
         style={({ pressed }) => [styles.composerAvatarPressable, pressed && styles.pressed]}
         onPress={onOpenOwnProfile}
       >
-        <Avatar name={profile.name} uri={profile.photoUri} size={40} />
+        <Avatar name={profile.name} uri={profile.photoUri} size={36} />
       </Pressable>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('home.composerPlaceholder')}
         style={({ pressed }) => [styles.composerInputPressable, pressed && styles.pressed]}
         onPress={onOpenCreatePost}
       >
-        <View style={styles.composerInput}>
-          <Text style={styles.composerPlaceholder}>{t('home.composerPlaceholder')}</Text>
-        </View>
+        <Text style={styles.composerPlaceholder} numberOfLines={1} maxFontSizeMultiplier={1.5}>{t('home.composerPlaceholder')}</Text>
       </Pressable>
       <Pressable
-        style={({ pressed }) => [styles.composerPhotoPressable, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={t('home.createPost')}
+        testID="home-create-post"
+        style={({ pressed }) => [styles.composerPlus, pressed && styles.pressed]}
         onPress={onOpenCreatePost}
-        hitSlop={8}
+        hitSlop={6}
       >
-        <Icon name="image" />
+        <Icon name="plus" size={22} color="#FFFFFF" />
       </Pressable>
     </View>
   );
@@ -133,7 +109,7 @@ function FeedPost({
           <Avatar name={cleanName} uri={post.authorPhotoUri} size={40} style={{ marginRight: 10 }} />
           <View style={styles.postHeaderInfo}>
             <Text style={styles.postAuthor}>{displayName}</Text>
-            <Text style={styles.postMeta}>{post.time}</Text>
+            <Text style={styles.postMeta}>{[post.city, post.time].filter(Boolean).join(' · ')}</Text>
           </View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={t('home.menu')} style={styles.topAction} onPress={() => onOpenMenu(post)}>
@@ -148,40 +124,48 @@ function FeedPost({
         ) : null}
       </Pressable>
 
-      <View style={styles.postStats}>
-        <Text style={styles.postStatsText}>
-          {likes > 0 ? `${likes} ♥` : ''}
-          {likes > 0 && replyCount > 0 ? '  ·  ' : ''}
-          {replyCount > 0 ? `${replyCount} ···` : ''}
-        </Text>
-      </View>
-
       <View style={styles.postActions}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: isLiked }}
+          accessibilityLabel={`${t('home.like')}: ${likes}`}
+          hitSlop={4}
           style={({ pressed }) => [styles.postAction, pressed && styles.pressed]}
           onPress={() => onToggleLike(post.id)}
         >
-          <Icon name="heart" size={18} color={isLiked ? colors.tabActive : colors.textSecondary} filled={isLiked} /><Text style={styles.postActionText}>{t('home.like')}</Text>
+          <Icon name="heart" size={22} color={isLiked ? colors.accent : colors.text} filled={isLiked} />
+          {likes > 0 ? <Text style={styles.postActionText} maxFontSizeMultiplier={1.4}>{likes}</Text> : null}
         </Pressable>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t('home.comments')}: ${replyCount}`}
+          hitSlop={4}
           style={({ pressed }) => [styles.postAction, pressed && styles.pressed]}
           onPress={() => onPress(post.id)}
         >
-          <Icon name="message" size={18} /><Text style={styles.postActionText}>{replyCount}</Text>
+          <Icon name="message" size={22} color={colors.text} />
+          {replyCount > 0 ? <Text style={styles.postActionText} maxFontSizeMultiplier={1.4}>{replyCount}</Text> : null}
         </Pressable>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.share')}
+          hitSlop={4}
           style={({ pressed }) => [styles.postAction, pressed && styles.pressed]}
           onPress={() => onShare(post)}
         >
-          <Icon name="share" size={18} /><Text style={styles.postActionText}>{t('home.share')}</Text>
+          <Icon name="send" size={22} color={colors.text} />
         </Pressable>
+        <View style={styles.postActionsSpacer} />
         {!!onToggleSave && (
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: !!isSaved }}
+            accessibilityLabel={t('home.save')}
+            hitSlop={4}
             style={({ pressed }) => [styles.postAction, pressed && styles.pressed]}
             onPress={() => onToggleSave(post.id)}
           >
-            <Icon name="bookmark" size={18} color={isSaved ? colors.accent : colors.textSecondary} filled={isSaved} />
-            <Text style={[styles.postActionText, isSaved && { color: colors.accent }]}>{t('home.save')}</Text>
+            <Icon name="bookmark" size={22} color={isSaved ? colors.accent : colors.text} filled={isSaved} />
           </Pressable>
         )}
       </View>
@@ -242,9 +226,7 @@ export default function HomeScreen({
 
   return (
     <View style={styles.screen}>
-      <TopHeader
-        styles={styles}
-        insets={insets}
+      <AppHeader
         onOpenSearch={onOpenSearch}
         onOpenMessages={onOpenMessages}
         onOpenNotifications={onOpenNotifications}
@@ -264,8 +246,6 @@ export default function HomeScreen({
           onOpenOwnProfile={onOpenOwnProfile}
         />
         <RecentMembers styles={styles} userId={userId} blockedUserIds={blockedUserIds} onOpenMember={onOpenMember} />
-
-        <View style={styles.feedDivider} />
 
         {posts.map((post) => (
           <FeedPost
@@ -363,44 +343,37 @@ function createHomeStyles(colors) {
   composer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    marginHorizontal: 12,
+    marginTop: 6,
+    marginBottom: 4,
+    paddingLeft: 8,
+    paddingRight: 6,
+    paddingVertical: 6,
     gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   composerAvatarPressable: {
-    borderRadius: 20,
-  },
-  composerAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.surfaceSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  composerAvatarText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
+    borderRadius: 18,
   },
   composerInputPressable: {
     flex: 1,
-  },
-  composerInput: {
-    backgroundColor: colors.surfaceSecondary,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   composerPlaceholder: {
-    fontSize: 15,
+    fontSize: 16,
     color: colors.textSecondary,
   },
-  composerPhotoPressable: {
-    padding: 4,
-  },
-  composerPhoto: {
-    fontSize: 22,
+  composerPlus: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   membersSection: { paddingVertical: 16 },
   membersTitle: { fontSize: 16, fontWeight: '600', color: colors.text, paddingHorizontal: 16, marginBottom: 14 },
@@ -417,9 +390,10 @@ function createHomeStyles(colors) {
     borderRadius: 20,
     marginHorizontal: 12,
     marginBottom: 12,
-    paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    paddingTop: 14,
+    paddingBottom: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   postHeader: {
     flexDirection: 'row',
@@ -475,37 +449,28 @@ function createHomeStyles(colors) {
   postImage: {
     marginHorizontal: 16,
     height: 220,
-    borderRadius: 8,
+    borderRadius: 12,
     marginBottom: 10,
-  },
-  postStats: {
-    paddingHorizontal: 16,
-    marginBottom: 8,
-  },
-  postStatsText: {
-    fontSize: 13,
-    color: colors.textSecondary,
   },
   postActions: {
     flexDirection: 'row',
-    paddingHorizontal: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    paddingTop: 4,
-  },
-  postAction: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingHorizontal: 8,
+    gap: 4,
+  },
+  postActionsSpacer: { flex: 1 },
+  postAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: 8,
   },
   postActionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    fontSize: 15,
+    fontWeight: '500',
+    color: colors.text,
   },
   pressed: {
     opacity: 0.6,

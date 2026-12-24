@@ -1,4 +1,6 @@
 import OverviewBack from '../components/OverviewBack';
+import Icon from '../components/Icon';
+import { VmesteLogo } from '../components/AppHeader';
 import { useMemo, useState } from 'react';
 import {
   Image,
@@ -65,6 +67,40 @@ function ResourceCard({ item }) {
   );
 }
 
+const CATEGORY_ICONS = {
+  banks: 'bank',
+  transfers: 'transfer',
+  installments: 'calendar',
+  credit: 'report',
+};
+
+function CategoryTile({ category, selected, onPress }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { t, language } = useI18n();
+  const label = localize(category.label, language);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={selected ? `${label}, ${t('resources.selected')}` : label}
+      testID={`resources-tab-${category.id}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, selected && styles.tileActive, pressed && !selected && styles.tilePressed]}
+    >
+      {selected ? (
+        <View style={styles.tileCheck} pointerEvents="none">
+          <Icon name="check" size={20} color="#FFFFFF" />
+        </View>
+      ) : null}
+      <Icon name={CATEGORY_ICONS[category.id] || 'grid'} size={40} color={selected ? '#FFFFFF' : colors.tabActive} />
+      <Text style={[styles.tileText, selected && styles.tileTextActive]} maxFontSizeMultiplier={1.5}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export default function ResourcesScreen({ onBack }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -75,43 +111,41 @@ export default function ResourcesScreen({ onBack }) {
     () => RESOURCES[activeCategory] ?? [],
     [activeCategory],
   );
+  const activeLabel = localize(
+    RESOURCE_CATEGORIES.find((category) => category.id === activeCategory)?.label,
+    language,
+  );
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: 8 + insets.top }]}><OverviewBack onPress={onBack} />
-        <Text style={styles.screenTitle}>{t('resources.title')}</Text>
-        <Text style={styles.screenSubtitle}>
-          {t('resources.subtitle')}
-        </Text>
+      <View style={[styles.topRow, { paddingTop: 4 + insets.top }]}>
+        <OverviewBack onPress={onBack} />
+        <VmesteLogo />
       </View>
-
-      <View style={styles.tabsRow}>
-        {RESOURCE_CATEGORIES.map((category) => {
-          const selected = activeCategory === category.id;
-          return (
-            <Pressable
-              key={category.id}
-              style={[styles.tabChip, selected && styles.tabChipActive]}
-              onPress={() => setActiveCategory(category.id)}
-            >
-              <Text
-                style={[styles.tabChipText, selected && styles.tabChipTextActive]}
-                numberOfLines={1}
-              >
-                {localize(category.label, language)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
       <ScrollView
-        contentContainerStyle={styles.list}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {items.map((item) => (
-          <ResourceCard key={item.id} item={item} />
-        ))}
+        <Text style={styles.screenTitle} accessibilityRole="header" maxFontSizeMultiplier={1.4}>{t('resources.title')}</Text>
+        <Text style={styles.screenSubtitle} maxFontSizeMultiplier={1.5}>{t('resources.chooseCategory')}</Text>
+
+        <View style={styles.grid}>
+          {RESOURCE_CATEGORIES.map((category) => (
+            <CategoryTile
+              key={category.id}
+              category={category}
+              selected={activeCategory === category.id}
+              onPress={() => setActiveCategory(category.id)}
+            />
+          ))}
+        </View>
+
+        <Text style={styles.sectionTitle} accessibilityRole="header" maxFontSizeMultiplier={1.4}>{activeLabel}</Text>
+        <View style={styles.list}>
+          {items.map((item) => (
+            <ResourceCard key={item.id} item={item} />
+          ))}
+        </View>
       </ScrollView>
     </View>
   );
@@ -128,55 +162,74 @@ function createStyles(colors) {
       backgroundColor: colors.background,
       flex: 1,
     },
-    header: {
-      paddingHorizontal: 24,
-      paddingTop: 16,
-      paddingBottom: 12,
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      minHeight: 48,
+    },
+    scrollContent: {
+      paddingHorizontal: 16,
+      paddingBottom: 24,
+      width: '100%',
+      maxWidth: 760,
+      alignSelf: 'center',
     },
     screenTitle: {
-      fontSize: 28,
-      fontWeight: '700',
+      fontSize: 34,
+      fontWeight: '800',
       color: colors.text,
       letterSpacing: -0.5,
-      marginBottom: 6,
+      marginTop: 2,
     },
     screenSubtitle: {
-      fontSize: 15,
-      color: colors.textSecondary,
-      lineHeight: 22,
+      fontSize: 17,
+      fontWeight: '600',
+      color: colors.text,
+      marginTop: 4,
+      marginBottom: 14,
     },
-    tabsRow: {
+    grid: {
       flexDirection: 'row',
-      paddingHorizontal: 24,
-      paddingBottom: 16,
-      gap: 8,
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      rowGap: 12,
+      marginBottom: 22,
     },
-    tabChip: {
-      flex: 1,
-      height: 44,
-      borderRadius: 12,
+    tile: {
+      width: '48.5%',
+      minHeight: 104,
+      borderRadius: 16,
+      borderWidth: 1.5,
+      borderColor: colors.tileBorder,
       backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 4,
+      paddingVertical: 14,
+      paddingHorizontal: 8,
+      gap: 8,
     },
-    tabChipActive: {
-      backgroundColor: colors.accentSoft,
+    tileActive: {
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
     },
-    tabChipText: {
-      fontSize: 13,
-      fontWeight: '600',
-      color: colors.textSecondary,
+    tilePressed: { opacity: 0.8 },
+    tileCheck: { position: 'absolute', top: 8, right: 10 },
+    tileText: {
+      fontSize: 17,
+      fontWeight: '700',
+      color: colors.text,
       textAlign: 'center',
     },
-    tabChipTextActive: {
-      color: colors.tabActive,
+    tileTextActive: { color: '#FFFFFF' },
+    sectionTitle: {
+      fontSize: 22,
+      fontWeight: '800',
+      color: colors.text,
+      marginBottom: 12,
     },
     list: {
-      paddingHorizontal: 24,
-      paddingBottom: 24,
       gap: 12,
     },
     card: {

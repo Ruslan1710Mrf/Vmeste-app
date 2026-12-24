@@ -1585,7 +1585,15 @@ function AppContent() {
       );
     }
     if (tab === 'overview') {
-      return <OverviewScreen onNavigate={handleTabChange} />;
+      return (
+        <OverviewScreen
+          onNavigate={handleTabChange}
+          onOpenNotifications={openNotifications}
+          onOpenMessages={openMessages}
+          unreadCount={unreadCount}
+          messagesCount={messagesCount}
+        />
+      );
     }
     if (tab === 'resources') {
       return <ResourcesScreen onBack={() => handleTabChange('overview')} />;
