@@ -12,173 +12,71 @@ import { getMemberByAuthorName } from '../data/members';
 import { isOwnPost } from '../lib/postUtils';
 import { getPostShareUrl } from '../lib/sharePost';
 import ShareSheet from '../components/ShareSheet';
+import Avatar from '../components/Avatar';
+import Icon from '../components/Icon';
+import AppHeader from '../components/AppHeader';
 import { useTheme } from '../lib/ThemeContext';
 import { useI18n } from '../lib/i18n';
-import { getFirstName } from '../lib/profileUtils';
 import { fetchRecentUsers } from '../lib/userProfileService';
 
-const STORY_COLORS = ['#F58529', '#DD2A7B', '#8134AF', '#405DE6', '#5851DB'];
 
-function TopHeader({ styles, insets, onOpenSearch, onOpenMessages, onOpenNotifications, unreadCount, messagesCount }) {
-  const { t } = useI18n();
-  return (
-    <View style={[styles.topBar, { paddingTop: 8 + (insets?.top ?? 0) }]}>
-      <Text style={styles.screenTitle}>{t('home.title')}</Text>
-      <View style={styles.topActions}>
-        <Pressable style={styles.topAction} onPress={onOpenSearch}>
-          <Text style={styles.topActionIcon}>🔍</Text>
-        </Pressable>
-        <Pressable style={styles.topAction} onPress={onOpenMessages}>
-          <Text style={styles.topActionIcon}>💬</Text>
-          {messagesCount > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{messagesCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-        <Pressable style={styles.topAction} onPress={onOpenNotifications}>
-          <Text style={styles.topActionIcon}>🔔</Text>
-          {unreadCount > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{unreadCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-      </View>
-    </View>
-  );
-}
 
-function ComposerBar({ styles, initial, onOpenCreatePost, onOpenOwnProfile }) {
+function ComposerBar({ styles, profile, onOpenCreatePost, onOpenOwnProfile }) {
   const { t } = useI18n();
   return (
     <View style={styles.composer}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('tabBar.profile')}
         style={({ pressed }) => [styles.composerAvatarPressable, pressed && styles.pressed]}
         onPress={onOpenOwnProfile}
       >
-        <View style={styles.composerAvatar}>
-          <Text style={styles.composerAvatarText}>{initial}</Text>
-        </View>
+        <Avatar name={profile.name} uri={profile.photoUri} size={36} />
       </Pressable>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('home.composerPlaceholder')}
         style={({ pressed }) => [styles.composerInputPressable, pressed && styles.pressed]}
         onPress={onOpenCreatePost}
       >
-        <View style={styles.composerInput}>
-          <Text style={styles.composerPlaceholder}>{t('home.composerPlaceholder')}</Text>
-        </View>
+        <Text style={styles.composerPlaceholder} numberOfLines={1} maxFontSizeMultiplier={1.5}>{t('home.composerPlaceholder')}</Text>
       </Pressable>
       <Pressable
-        style={({ pressed }) => [styles.composerPhotoPressable, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={t('home.createPost')}
+        testID="home-create-post"
+        style={({ pressed }) => [styles.composerPlus, pressed && styles.pressed]}
         onPress={onOpenCreatePost}
-        hitSlop={8}
+        hitSlop={6}
       >
-        <Text style={styles.composerPhoto}>🖼</Text>
+        <Icon name="plus" size={22} color="#FFFFFF" />
       </Pressable>
     </View>
   );
 }
 
-function StoryBubble({ styles, name, initial, photoUri, isOwn, ringColor, onPress, onPressAdd }) {
-  return (
-    <Pressable style={({ pressed }) => [styles.storyItem, pressed && styles.pressed]} onPress={onPress}>
-      <View style={[styles.storyRing, { borderColor: ringColor }]}>
-        <View style={[styles.storyAvatar, isOwn && styles.storyAvatarOwn]}>
-          {photoUri ? (
-            <Image source={{ uri: photoUri }} style={styles.storyAvatarImage} />
-          ) : (
-            <Text style={styles.storyAvatarText}>{initial}</Text>
-          )}
-          {isOwn ? (
-            <Pressable style={styles.storyAdd} onPress={onPressAdd} hitSlop={6}>
-              <Text style={styles.storyAddText}>＋</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-      <Text style={styles.storyName} numberOfLines={1}>{name}</Text>
-    </Pressable>
-  );
-}
-
-function StoriesRow({
-  styles,
-  profile,
-  profileInitial,
-  userId,
-  onOpenMember,
-  onOpenCreatePost,
-  onOpenOwnProfile,
-}) {
+function RecentMembers({ styles, userId, blockedUserIds = [], onOpenMember }) {
   const { t } = useI18n();
-  const [storyUsers, setStoryUsers] = useState([]);
-
+  const [users, setUsers] = useState([]);
   useEffect(() => {
     let cancelled = false;
-
-    fetchRecentUsers(10)
-      .then((users) => {
-        if (cancelled) return;
-        const filtered = userId
-          ? users.filter((user) => user.uid !== userId)
-          : users;
-        setStoryUsers(filtered.slice(0, 10));
-      })
-      .catch(() => {
-        if (!cancelled) setStoryUsers([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    fetchRecentUsers(20).then(result => {
+      if (!cancelled) setUsers(result);
+    }).catch(() => { if (!cancelled) setUsers([]); });
+    return () => { cancelled = true; };
   }, [userId]);
-
-  const stories = [
-    {
-      id: 'own',
-      name: t('home.ownStoryLabel'),
-      initial: profileInitial,
-      photoUri: profile.photoUri ?? null,
-      isOwn: true,
-    },
-    ...storyUsers.map((user, index) => ({
-      id: user.uid,
-      name: user.name.split(/\s+/)[0],
-      initial: user.name.charAt(0).toUpperCase(),
-      photoUri: user.photoUri,
-      isOwn: false,
-      ringColor: STORY_COLORS[index % STORY_COLORS.length],
-    })),
-  ];
-
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.storiesRow}
-    >
-      {stories.map((story) => (
-        <StoryBubble
-          key={story.id}
-          styles={styles}
-          name={story.name}
-          initial={story.initial}
-          photoUri={story.photoUri}
-          isOwn={story.isOwn}
-          ringColor={story.ringColor ?? '#3897F0'}
-          onPress={() => {
-            if (story.isOwn) {
-              onOpenOwnProfile?.();
-              return;
-            }
-            onOpenMember(story.id);
-          }}
-          onPressAdd={story.isOwn ? onOpenCreatePost : undefined}
-        />
-      ))}
+  // Filter at render time so blocking removes a member immediately without refetching.
+  const members = users.filter(user => user.uid !== userId && !blockedUserIds.includes(user.uid)).slice(0, 10);
+  if (!members.length) return null;
+  return <View style={styles.membersSection}>
+    <Text style={styles.membersTitle}>{t('home.newMembers')}</Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.membersRow}>
+      {members.map(user => <Pressable key={user.uid} accessibilityRole="button" accessibilityLabel={user.name} onPress={() => onOpenMember(user.uid)} style={({ pressed }) => [styles.member, pressed && styles.pressed]}>
+        <Avatar name={user.name} uri={user.photoUri} size={52} />
+        <Text numberOfLines={1} style={styles.memberName}>{(user.name || '?').split(/\s+/)[0]}</Text>
+      </Pressable>)}
     </ScrollView>
-  );
+  </View>;
 }
 
 function FeedPost({
@@ -191,10 +89,13 @@ function FeedPost({
   onOpenMenu,
   onOpenAuthor,
   onShare,
+  isSaved,
+  onToggleSave,
 }) {
   const { t } = useI18n();
+  const { colors } = useTheme();
   const replyCount = post.replies?.length ?? 0;
-  const likes = post.likes + (isLiked ? 1 : 0);
+  const likes = (post.likes || 0) + (isLiked ? 1 : 0);
   const cleanName = (post.author || '').replace(/\s*\(вы\)\s*$/, '');
   const displayName = isOwnPost(post, userId) ? `${cleanName} (вы)` : cleanName;
 
@@ -205,16 +106,14 @@ function FeedPost({
           style={({ pressed }) => [styles.postAuthorPressable, pressed && styles.pressed]}
           onPress={() => onOpenAuthor(post)}
         >
-          <View style={styles.postAvatar}>
-            <Text style={styles.postAvatarText}>{cleanName.charAt(0)}</Text>
-          </View>
+          <Avatar name={cleanName} uri={post.authorPhotoUri} size={40} style={{ marginRight: 10 }} />
           <View style={styles.postHeaderInfo}>
             <Text style={styles.postAuthor}>{displayName}</Text>
-            <Text style={styles.postMeta}>{post.time} · 🌐</Text>
+            <Text style={styles.postMeta}>{[post.city, post.time].filter(Boolean).join(' · ')}</Text>
           </View>
         </Pressable>
-        <Pressable hitSlop={8} onPress={() => onOpenMenu(post)}>
-          <Text style={styles.postMenu}>•••</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('home.menu')} style={styles.topAction} onPress={() => onOpenMenu(post)}>
+          <Icon name="more" />
         </Pressable>
       </View>
 
@@ -225,33 +124,50 @@ function FeedPost({
         ) : null}
       </Pressable>
 
-      <View style={styles.postStats}>
-        <Text style={styles.postStatsText}>
-          {likes > 0 ? `❤️ ${likes}` : ''}
-          {likes > 0 && replyCount > 0 ? '  ·  ' : ''}
-          {replyCount > 0 ? `💬 ${replyCount}` : ''}
-        </Text>
-      </View>
-
       <View style={styles.postActions}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: isLiked }}
+          accessibilityLabel={`${t('home.like')}: ${likes}`}
+          hitSlop={4}
           style={({ pressed }) => [styles.postAction, pressed && styles.pressed]}
           onPress={() => onToggleLike(post.id)}
         >
-          <Text style={styles.postActionText}>{isLiked ? '❤️' : '🤍'} {t('home.like')}</Text>
+          <Icon name="heart" size={22} color={isLiked ? colors.accent : colors.text} filled={isLiked} />
+          {likes > 0 ? <Text style={styles.postActionText} maxFontSizeMultiplier={1.4}>{likes}</Text> : null}
         </Pressable>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t('home.comments')}: ${replyCount}`}
+          hitSlop={4}
           style={({ pressed }) => [styles.postAction, pressed && styles.pressed]}
           onPress={() => onPress(post.id)}
         >
-          <Text style={styles.postActionText}>💬 {replyCount}</Text>
+          <Icon name="message" size={22} color={colors.text} />
+          {replyCount > 0 ? <Text style={styles.postActionText} maxFontSizeMultiplier={1.4}>{replyCount}</Text> : null}
         </Pressable>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.share')}
+          hitSlop={4}
           style={({ pressed }) => [styles.postAction, pressed && styles.pressed]}
           onPress={() => onShare(post)}
         >
-          <Text style={styles.postActionText}>↗ {t('home.share')}</Text>
+          <Icon name="send" size={22} color={colors.text} />
         </Pressable>
+        <View style={styles.postActionsSpacer} />
+        {!!onToggleSave && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: !!isSaved }}
+            accessibilityLabel={t('home.save')}
+            hitSlop={4}
+            style={({ pressed }) => [styles.postAction, pressed && styles.pressed]}
+            onPress={() => onToggleSave(post.id)}
+          >
+            <Icon name="bookmark" size={22} color={isSaved ? colors.accent : colors.text} filled={isSaved} />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -272,13 +188,18 @@ export default function HomeScreen({
   onOpenMessages,
   onToggleLike,
   likedPostIds = [],
+  savedPostIds = [],
+  onToggleSavePost,
+  connectedIds = [],
+  onSendPostToFriend,
+  blockedUserIds = [],
   unreadCount,
   messagesCount,
 }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = useMemo(() => createHomeStyles(colors), [colors]);
-  const profileInitial = getFirstName(profile).charAt(0).toUpperCase();
+
 
   const [sharingPost, setSharingPost] = useState(null);
 
@@ -305,9 +226,7 @@ export default function HomeScreen({
 
   return (
     <View style={styles.screen}>
-      <TopHeader
-        styles={styles}
-        insets={insets}
+      <AppHeader
         onOpenSearch={onOpenSearch}
         onOpenMessages={onOpenMessages}
         onOpenNotifications={onOpenNotifications}
@@ -322,21 +241,11 @@ export default function HomeScreen({
       >
         <ComposerBar
           styles={styles}
-          initial={profileInitial}
-          onOpenCreatePost={onOpenCreatePost}
-          onOpenOwnProfile={onOpenOwnProfile}
-        />
-        <StoriesRow
-          styles={styles}
           profile={profile}
-          profileInitial={profileInitial}
-          userId={userId}
-          onOpenMember={onOpenMember}
           onOpenCreatePost={onOpenCreatePost}
           onOpenOwnProfile={onOpenOwnProfile}
         />
-
-        <View style={styles.feedDivider} />
+        <RecentMembers styles={styles} userId={userId} blockedUserIds={blockedUserIds} onOpenMember={onOpenMember} />
 
         {posts.map((post) => (
           <FeedPost
@@ -344,6 +253,8 @@ export default function HomeScreen({
             styles={styles}
             post={post}
             isLiked={likedPostIds.includes(post.id)}
+            isSaved={savedPostIds.includes(post.id)}
+            onToggleSave={onToggleSavePost}
             userId={userId}
             onPress={onOpenPost}
             onToggleLike={onToggleLike}
@@ -358,6 +269,8 @@ export default function HomeScreen({
         onClose={closeSharePost}
         post={sharingPost}
         url={sharingPost ? getPostShareUrl(sharingPost.id) : ''}
+        connectedIds={connectedIds}
+        onSendToFriend={onSendPostToFriend}
       />
     </View>
   );
@@ -383,7 +296,7 @@ function createHomeStyles(colors) {
     fontSize: 28,
     fontWeight: '700',
     letterSpacing: -0.5,
-    color: '#FFFFFF',
+    color: colors.text,
   },
   topActions: {
     flexDirection: 'row',
@@ -391,8 +304,8 @@ function createHomeStyles(colors) {
     gap: 4,
   },
   topAction: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -422,122 +335,65 @@ function createHomeStyles(colors) {
     flex: 1,
   },
   feedContent: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
     paddingBottom: 16,
   },
   composer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    marginHorizontal: 12,
+    marginTop: 6,
+    marginBottom: 4,
+    paddingLeft: 8,
+    paddingRight: 6,
+    paddingVertical: 6,
     gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   composerAvatarPressable: {
-    borderRadius: 20,
-  },
-  composerAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.surfaceSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  composerAvatarText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
+    borderRadius: 18,
   },
   composerInputPressable: {
     flex: 1,
-  },
-  composerInput: {
-    backgroundColor: colors.surfaceSecondary,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   composerPlaceholder: {
-    fontSize: 15,
+    fontSize: 16,
     color: colors.textSecondary,
   },
-  composerPhotoPressable: {
-    padding: 4,
-  },
-  composerPhoto: {
-    fontSize: 22,
-  },
-  storiesRow: {
-    paddingHorizontal: 12,
-    paddingBottom: 14,
-    gap: 14,
-  },
-  storyItem: {
-    alignItems: 'center',
-    width: 76,
-  },
-  storyRing: {
-    padding: 2,
-    borderRadius: 36,
-    borderWidth: 2,
-    marginBottom: 6,
-  },
-  storyAvatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  storyAvatarImage: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-  },
-  storyAvatarOwn: {
-    backgroundColor: colors.surface,
-  },
-  storyAvatarText: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  storyAdd: {
-    position: 'absolute',
-    bottom: -2,
-    right: -2,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#0095F6',
-    borderWidth: 2,
-    borderColor: colors.background,
+  composerPlus: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  storyAddText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginTop: -1,
-  },
-  storyName: {
-    fontSize: 11,
-    color: colors.text,
-    textAlign: 'center',
-    maxWidth: 72,
-  },
+  membersSection: { paddingVertical: 16 },
+  membersTitle: { fontSize: 16, fontWeight: '600', color: colors.text, paddingHorizontal: 16, marginBottom: 14 },
+  membersRow: { paddingHorizontal: 12, gap: 10 },
+  member: { alignItems: 'center', width: 68, gap: 8 },
+  memberName: { fontSize: 12, color: colors.text, maxWidth: 68 },
   feedDivider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,
     marginBottom: 4,
   },
   postCard: {
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    marginHorizontal: 12,
+    marginBottom: 12,
+    paddingTop: 14,
+    paddingBottom: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   postHeader: {
     flexDirection: 'row',
@@ -593,33 +449,28 @@ function createHomeStyles(colors) {
   postImage: {
     marginHorizontal: 16,
     height: 220,
-    borderRadius: 8,
+    borderRadius: 12,
     marginBottom: 10,
-  },
-  postStats: {
-    paddingHorizontal: 16,
-    marginBottom: 8,
-  },
-  postStatsText: {
-    fontSize: 13,
-    color: colors.textSecondary,
   },
   postActions: {
     flexDirection: 'row',
-    paddingHorizontal: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    paddingTop: 4,
-  },
-  postAction: {
-    flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingHorizontal: 8,
+    gap: 4,
+  },
+  postActionsSpacer: { flex: 1 },
+  postAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: 8,
   },
   postActionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    fontSize: 15,
+    fontWeight: '500',
+    color: colors.text,
   },
   pressed: {
     opacity: 0.6,
